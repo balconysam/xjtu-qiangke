@@ -1,0 +1,5 @@
+node_modules/
+tests/.local-*.html
+test-results/
+Thumbs.db
+.DS_Store
