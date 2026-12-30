@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="houke-demo" content="offline">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'">
+<title>xjtu抢课神器 · 本地测试页</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f6fc;color:#192c49;margin:0;font:15px/1.7 "Segoe UI","Microsoft YaHei",sans-serif}
+main{max-width:1250px;margin:0 auto;padding:clamp(24px,6vw,82px) 453px 55px clamp(24px,4vw,68px)}
+small,.muted{color:#586d87;font-size:13px}h1{font-size:clamp(25px,2.5vw,36px);margin:9px 0;letter-spacing:-1px}h2{font-size:17px;margin:0}
+.top,.row,.lesson,.heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.grow{flex:1}.top{color:#2051c8;font-weight:700}
+.logo{padding:4px 10px;border-radius:9px;background:#2254ce;color:#fff;letter-spacing:1px}p{margin:8px 0 15px;color:#465d78}
+button,select{cursor:pointer;font:inherit;font-size:14px;color:#214484;background:#e6efff;border:0;border-radius:9px;padding:8px 14px;font-weight:600}
+button:hover,summary:hover,.heading:hover{filter:brightness(.92)}button:disabled{opacity:.6;cursor:default}
+.accent{background:#2254ce;color:#fff}#reset{background:transparent;color:#485f7c}
+.lesson{background:#f4f7fc;border:1px solid #e5edf7;border-radius:12px;margin:8px 0 0;padding:14px;font-size:14px}
+.lesson.free,.lesson.chosen{background:#ebf8f4;color:#08664f;border-color:#bce8da}.free{cursor:pointer}
+section,article{background:white;border-radius:16px;padding:17px 21px;margin:15px 0;border:1px solid #dde5f2}
+.heading{cursor:pointer} .code{font-weight:600;font-family:Consolas,monospace;color:#23477b}.small{font-size:13px}
+hr{border:0;border-top:1px solid #dde5f2;margin:24px 0}
+#log{color:#4b6280;white-space:pre-wrap;font-size:13px;font-variant-numeric:tabular-nums;line-height:1.9;margin-top:10px}
+#copied{color:#0b755c}summary{cursor:pointer;font-weight:600;margin-top:14px}textarea{width:100%;height:120px}
+ol{padding-left:22px;font-size:14px;color:#445e77}details{font-size:14px} [hidden]{display:none!important}
+@media(max-width:860px){main{padding:28px 20px}.top{padding-top:36px}}
+</style></head><body>
+<main>
+<div class="top"><span class="logo">xjtu抢课神器</span><span>离线演练</span><span class="grow"></span><small>本页不连接学校</small></div>
+<h1>试一次从满员到选上</h1>
+<p>在助手中点「预览匹配」，看到 40/40 后点「开始自动选课」。再点下面的「模拟一人退课」，等页面自动刷新。演练间隔为 1 秒，正式页面也可以手动填 1。</p>
+<div class="row"><button id="release" class="accent">模拟一人退课</button><button id="reset">重置演练</button><span class="grow"></span><small id="count"></small></div>
+<article class="course"><div class="heading"><span class="code">DEMO1001</span><b class="grow">星空观测入门</b><small id="fold">展开教学班 ＋</small></div>
+<div id="classes" hidden></div></article>
+<section><div class="row"><h2 class="grow">模拟系统记录</h2><small>仅本次演练</small></div><div id="log"></div></section>
+<hr>
+<h2>安装到篡改猴</h2>
+<p class="small">复制代码后，打开篡改猴 → 添加新脚本 → 全选替换默认内容 → Ctrl + S。刷新学校选课页面，核对清单，把「每轮间隔（秒）」填成 1，再预览。</p>
+<div class="row"><button id="copy">复制脚本全文</button><span id="copied" class="small"></span></div>
+<textarea hidden readonly id="source" aria-label="脚本全文"></textarea>
+<details><summary>正式使用时怎么设置？</summary>
+<ol><li>进对应课程栏目，确保已满的班也能显示。输入课程号和班号，教师可选。</li><li>只想选一个备选时选「选中一门就停」。要多门不同课程，选「每轮检查全部」。</li><li>预览匹配，核对班级、教师与人数。确认无误后开始。让电脑保持唤醒。</li><li>提交结果有疑问时，先核对已选课程。最终到综合教学服务平台查看课表。</li></ol></details>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const demoKey='hk.sim.';
+const init=()=>{
+  const initial={targets:[{code:'DEMO1001',group:'01',teacher:'林老师',enabled:true,route:null}],gap:1,settle:400};
+  localStorage.setItem(demoKey+'plan',JSON.stringify(initial));
+};
+if(!sessionStorage.getItem('demoLoaded')){init();sessionStorage.setItem('demoLoaded','1');}
+let n=+(sessionStorage.getItem('loads')||0)+1;
+sessionStorage.setItem('loads',n);
+el('count').textContent='第 '+n+' 次加载';
+const historyLog=JSON.parse(sessionStorage.getItem('historyLog')||'[]');
+const record=s=>{
+ if(s){historyLog.unshift(new Date().toTimeString().slice(0,8)+'  '+s);sessionStorage.setItem('historyLog',JSON.stringify(historyLog.slice(0,12)));}
+ el('log').textContent=historyLog.slice(0,4).join('\n')||'等待操作 · 01 班已满，02 班仍有空位。';
+};
+record();
+function draw(){
+ el('classes').replaceChildren();
+ for(const [id,who] of [['01','林老师'],['02','王老师']]){
+   const card=document.createElement('div');
+   const chosen=sessionStorage.getItem('selected')===id;
+   const open=id==='02'||!!sessionStorage.getItem('seat');
+   card.className='lesson'+(chosen?' chosen':open?' free':'');
+   card.innerHTML='<b>['+id+'] '+who+'</b><span class="grow muted">周'+(id==='01'?'二':'四')+'晚</span>'+(chosen?'<strong>已选</strong>':open?'<span>39/40 可选</span>':'<span>40/40 不可选</span>');
+   el('classes').append(card);
+   if(open && !chosen)card.onclick=()=>{
+     card.onclick=null;
+     card.innerHTML='<b class="grow">确认选择？</b><button class="yes">选择</button><button class="no">取消</button>';
+     card.querySelector('.no').onclick=draw;
+     card.querySelector('.yes').onclick=()=>{
+       sessionStorage.setItem('selected',id);record('已模拟提交 · '+id+' 班 '+who+'，选课成功。');draw();
+     };
+   };
+ }
+}
+document.querySelector('.heading').onclick=()=>{
+ el('classes').hidden=!el('classes').hidden;
+ el('fold').textContent=el('classes').hidden?'展开教学班 ＋':'收起教学班 －';
+ if(!el('classes').hidden)draw();
+};
+el('release').disabled=!!sessionStorage.getItem('seat');
+el('release').onclick=()=>{
+ sessionStorage.setItem('seat','yes');record('有人退课，01 班空出 1 席。');draw();el('release').disabled=true;
+};
+el('reset').onclick=()=>{
+ for(const k of ['loads','historyLog','selected','seat',demoKey+'fold',demoKey+'left',demoKey+'next'])sessionStorage.removeItem(k);
+ localStorage.removeItem(demoKey+'pending');init();location.reload();
+};
+el('copy').onclick=async()=>{
+ const text=el('engine').textContent.trim();
+ if(!text){el('copied').textContent='项目版请用文本编辑器打开 xjtu抢课神器.user.js 复制。';return;}
+ try{await navigator.clipboard.writeText(text);el('copied').textContent='已复制，可直接粘贴到篡改猴。';}
+ catch{el('source').hidden=false;el('source').value=text;el('source').select();el('copied').textContent='请按 Ctrl + C 复制选中内容。';}
+};
+</script>
+<script id="engine" src="../xjtu抢课神器.user.js"></script>
+</body></html>
